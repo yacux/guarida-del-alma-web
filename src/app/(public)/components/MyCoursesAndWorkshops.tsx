@@ -12,15 +12,15 @@ const COURSE_BENEFITS = [
     isItalic: true,
   },
   {
-    texto: "Acceso completo a la plataforma durante ",
-    resaltado: "1 año",
+    texto: "6 meses o 1 año de ",
+    resaltado: "duración",
     extra: ".",
     isItalic: false,
   },
   {
-    texto: "Despertá tu potencial interno.",
-    resaltado: "",
-    extra: "",
+    texto: "Despertá tu potencial ",
+    resaltado: "interno",
+    extra: ".",
     isItalic: true,
     onlyText: true,
   },
@@ -53,7 +53,7 @@ function mapProductToService(product: Product): ServiceData {
 
   return {
     title: product.name,
-    description: product.shortDescription ?? product.description ?? "",
+    description: product.description ?? product.shortDescription ?? "",
     href: isWorkshop ? `/talleres/${product.slug}` : `/cursos/${product.slug}`,
     cta: isWorkshop ? "Ver taller" : "Ver curso",
     srcImg: product.coverImageUrl ?? "/logo.jpg",

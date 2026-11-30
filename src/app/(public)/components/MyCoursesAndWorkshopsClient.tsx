@@ -22,7 +22,7 @@ export default function MyCoursesAndWorkshopsClient({
   courseBenefits,
   workshopBenefits,
 }: MyCoursesAndWorkshopsClientProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("workshop");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("course");
 
   const isWorkshops = activeTab === "workshop";
 
@@ -60,26 +60,12 @@ export default function MyCoursesAndWorkshopsClient({
       </div>
 
       {/* Selector adentro de la sección */}
-      <div className="relative z-40 mb-14 flex justify-center px-4">
+      <div className="relative z-40 mb-10 flex justify-center px-4">
         <div
           role="tablist"
           aria-label="Seleccionar categoría"
           className="inline-flex rounded-full p-1.5 bg-white/90 backdrop-blur-sm border border-guarida-fuchsia/25 shadow-md"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isWorkshops}
-            onClick={() => setActiveTab("workshop")}
-            className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all cursor-pointer ${
-              isWorkshops
-                ? "bg-guarida-fuchsia text-white shadow"
-                : "text-guarida-violet hover:text-guarida-fuchsia"
-            }`}
-          >
-            Talleres
-          </button>
-
           <button
             type="button"
             role="tab"
@@ -92,6 +78,19 @@ export default function MyCoursesAndWorkshopsClient({
             }`}
           >
             Cursos
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isWorkshops}
+            onClick={() => setActiveTab("workshop")}
+            className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+              isWorkshops
+                ? "bg-guarida-fuchsia text-white shadow"
+                : "text-guarida-violet hover:text-guarida-fuchsia"
+            }`}
+          >
+            Talleres
           </button>
         </div>
       </div>

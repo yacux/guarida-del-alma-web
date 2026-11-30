@@ -1,73 +1,41 @@
 import Link from "next/link";
+import Image from "next/image";
+import { SupabaseProductRepository } from "@/infrastructure/repositories/supabase-product.repository";
+import { createSupabaseServerClient } from "@/infrastructure/config/supabaseServerClient";
+import type { Product } from "@/core/entities/Product";
 
-const programsData = [
-  {
-    id: "flor-de-loto",
-    title: "Flor de Loto",
-    emoji: "🪷",
-    subtitle: "Semestre de introspección",
-    badge: null, // No lleva etiqueta destacada
-    theme: {
-      wrapper:
-        "border-sky/10 bg-linear-to-b from-guarida-dark-violet to-transparent backdrop-blur-sm transition-all hover:border-guarida-sky/40 shadow-xl shadow-guarida-sky/10",
-      subtitle: "text-guarida-sky",
-      list: "text-white/80",
-      check: "text-guarida-sky",
-    },
-    features: [
-      <>
-        Acceso a la plataforma por <strong>6 meses</strong>.
-      </>,
-      <>
-        Incluye los cursos <strong>"Amor Propio"</strong> y{" "}
-        <strong>"Renacer del Abuso Narcisista"</strong> y el taller{" "}
-        <strong>"Desata tu Voz"</strong>.
-      </>,
-      <>
-        <strong>6 sesiones individuales</strong> (Mentoria, PNL, Hipnosis y
-        Coaching).
-      </>,
-      <>2 encuentros especiales de profundización de los talleres</>,
-    ],
-    buttonText: "Más información",
-  },
-  {
-    id: "ave-fenix",
-    title: "Ave Fénix",
-    emoji: "🔥",
-    subtitle: "Un año de renacimiento",
-    badge: "Más Completo",
-    theme: {
-      wrapper:
-        "border-guarida-gold/30 bg-linear-to-b from-guarida-violet/60 to-transparent shadow-xl shadow-guarida-gold/20",
-      subtitle: "text-guarida-sky",
-      list: "text-white/90",
-      check: "text-guarida-sky",
-    },
-    features: [
-      <>
-        Acceso por <strong>1 año</strong> a TODA la plataforma.
-      </>,
-      <>
-        <strong>Certificado</strong> de Danza Terapeuta Shaumbra.
-      </>,
-      <>
-        Un encuentro mensual de formación en Danza Terapéutica y Amor Propio.
-      </>,
-      <>2 encuentros especiales de profundización de los talleres.</>,
-      <>
-        <strong>12 sesiones individuales</strong> (Mentoria, PNL, Hipnosis y
-        Coaching).
-      </>,
-    ],
-    buttonText: "Comenzar mi transformación",
-  },
-];
+const PROGRAM_BADGES: Record<string, string> = {
+  "programa-ave-fenix": "Más Completo",
+};
 
-export default function TransformationPrograms() {
+const DEFAULT_PROGRAM_IMAGES: Record<string, string> = {
+  "programa-flor-de-loto": "/services/flor-de-loto.png",
+  "programa-ave-fenix": "/services/ave-fenix.png",
+};
+
+function getProgramImage(program: Product): string {
+  if (program.coverImageUrl) {
+    return program.coverImageUrl;
+  }
+  return DEFAULT_PROGRAM_IMAGES[program.slug] ?? "/logo.jpg";
+}
+
+export default async function TransformationPrograms() {
+  const supabase = await createSupabaseServerClient();
+  const productRepository = new SupabaseProductRepository(supabase);
+  const allProducts = await productRepository.findAllActive();
+
+  const programs = allProducts.filter(
+    (product) => product.productType === "program",
+  );
+
+  if (programs.length === 0) {
+    return null;
+  }
+
   return (
-    <section className="container-guarida py-26" id="programas">
-      <div className="text-center mb-16">
+    <section className="container-guarida py-20" id="programas">
+      <div className="text-center mb-10">
         <p className="text-guarida-sky text-sm tracking-[0.3em] uppercase mb-4">
           Elegí tu camino
         </p>
@@ -80,48 +48,71 @@ export default function TransformationPrograms() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-20">
-        {programsData.map((program) => (
-          <div
-            key={program.id}
-            className={`relative group p-8 rounded-3xl border flex flex-col h-full ${program.theme.wrapper}`}
-          >
-            {/* Badge de "Más Completo" o similares si existe */}
-            {program.badge && (
-              <div className="absolute -top-4 right-8 bg-linear-to-br from-amber-200 via-white to-amber-200 text-guarida-fuchsia px-6 py-2 rounded-full uppercase tracking-tighter font-semibold">
-                {program.badge}
-              </div>
-            )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+        {programs.map((program, index) => {
+          const isFeatured =
+            index === programs.length - 1 ||
+            Boolean(PROGRAM_BADGES[program.slug]);
+          const badge = PROGRAM_BADGES[program.slug] ?? null;
+          const imageUrl = getProgramImage(program);
+          const description =
+            program.description ?? program.shortDescription ?? "";
+          const formattedPrice = `$${(program.priceArs ?? 0).toFixed(2)}`;
 
-            <div className="mb-6">
-              <h3 className="text-3xl sm:text-4xl font-spiritual text-white mb-2 flex justify-between">
-                {program.title}
-                <span className="text-4xl mb-4 block">{program.emoji}</span>
-              </h3>
-              <p
-                className={`text-sm uppercase tracking-widest ${program.theme.subtitle}`}
-              >
-                {program.subtitle}
-              </p>
-            </div>
-
-            <ul className={`space-y-4 mb-12 grow ${program.theme.list}`}>
-              {program.features.map((feature, index) => (
-                <li key={index} className="flex items-start gap-3">
-                  <span className={program.theme.check}>✓</span>
-                  <p>{feature}</p>
-                </li>
-              ))}
-            </ul>
-
-            <Link
-              href="/contacto"
-              className="w-full text-center py-4 rounded-xl bg-linear-to-r from-guarida-violet to-guarida-fuchsia text-white font-bold hover:brightness-110 transition-all uppercase tracking-widest text-xs shadow-lg shadow-guarida-fuchsia/20"
+          return (
+            <div
+              key={program.id}
+              className={`relative group p-8 rounded-3xl border flex flex-col h-full transition-all ${
+                isFeatured
+                  ? "border-guarida-violet bg-linear-to-b from-guarida-violet/60 to-transparent shadow-2xl shadow-guarida-violet/20"
+                  : "border-sky/10 bg-linear-to-b from-guarida-dark-violet to-transparent backdrop-blur-sm hover:border-guarida-sky/40"
+              }`}
             >
-              {program.buttonText}
-            </Link>
-          </div>
-        ))}
+              {badge && (
+                <div className="absolute -top-4 right-8 bg-linear-to-br from-amber-200 via-white to-amber-200 text-guarida-fuchsia px-6 py-2 rounded-full uppercase tracking-tighter font-semibold text-xs sm:text-sm shadow">
+                  {badge}
+                </div>
+              )}
+
+              <div className="mb-6">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-widest mb-2">
+                  <span
+                    className={
+                      isFeatured ? "text-guarida-fuchsia" : "text-guarida-sky"
+                    }
+                  >
+                    Programa
+                  </span>
+                  <span className="text-white/80">{formattedPrice}</span>
+                </div>
+
+                <h3 className="text-3xl sm:text-4xl font-spiritual text-white mb-2 flex items-center justify-between gap-3">
+                  <span>{program.name}</span>
+                </h3>
+              </div>
+
+              <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 aspect-video relative bg-guarida-dark">
+                <Image
+                  src={imageUrl}
+                  alt={program.name}
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+
+              <p className="text-white/85 text-base leading-relaxed mb-10 grow">
+                {description}
+              </p>
+
+              <Link
+                href={`/programas/${program.slug}`}
+                className="w-full text-center py-4 rounded-xl bg-linear-to-r from-guarida-violet to-guarida-fuchsia text-white font-bold hover:brightness-110 transition-all uppercase tracking-widest text-xs shadow-lg shadow-guarida-fuchsia/20"
+              >
+                {isFeatured ? "Comenzar mi transformación" : "Más información"}
+              </Link>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

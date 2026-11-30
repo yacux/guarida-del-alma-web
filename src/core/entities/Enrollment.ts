@@ -1,6 +1,8 @@
 // ============================================================
 // src/core/entities/Enrollment.ts
-// v3: + EnrollmentSource, enrolled_by, order_id nullable.
+// v4: + GrantProductAccess (otorgar/renovar acceso), estado de visualización
+//     calculado por fecha. AdminDirectEnrollmentInput ya no recibe fechas
+//     ni sesiones: las calcula la base (Hebe no calcula fechas).
 //
 // Registro de qué producto compró (o fue habilitado a) cada alumna.
 // Al crearse (por cualquier vía), el trigger fn_expand_entitlements
@@ -8,8 +10,12 @@
 // ============================================================
 
 import type {
-  UUID, ClerkUserId, ISODateString, EnrollmentStatus, EnrollmentSource,
-} from './shared';
+  UUID,
+  ClerkUserId,
+  ISODateString,
+  EnrollmentStatus,
+  EnrollmentSource,
+} from "./shared";
 
 export interface Enrollment {
   id: UUID;
@@ -43,7 +49,7 @@ export interface Enrollment {
   /**
    * Sellado al momento de la compra/habilitación.
    * Para programas: duración del programa (prevalece sobre productos incluidos).
-   * Calculado: startedAt + products.access_duration_months.
+   * Calculado en la base: startedAt + duración del producto.
    */
   expiresAt: ISODateString;
 
@@ -59,7 +65,7 @@ export interface Enrollment {
 
 // Helpers de dominio
 export const isEnrollmentActive = (e: Enrollment): boolean =>
-  e.status === 'active' && new Date(e.expiresAt) > new Date();
+  e.status === "active" && new Date(e.expiresAt) > new Date();
 
 export const getRemainingSessionsCount = (e: Enrollment): number =>
   Math.max(0, e.sessionsTotal - e.sessionsUsed);
@@ -67,13 +73,33 @@ export const getRemainingSessionsCount = (e: Enrollment): number =>
 export const hasAvailableSessions = (e: Enrollment): boolean =>
   isEnrollmentActive(e) && e.sessionsUsed < e.sessionsTotal;
 
-/** Input para que Hebe habilite un producto directamente (admin_direct) */
+/**
+ * Estado para MOSTRAR una matrícula.
+ * "Vencida" se decide por expires_at, no por status: fn_expire_enrollments
+ * depende de pg_cron y una matrícula puede seguir 'active' con la fecha pasada.
+ */
+export type EnrollmentDisplayState =
+  | "active"
+  | "expired"
+  | "cancelled"
+  | "pending";
+
+export const getEnrollmentDisplayState = (
+  e: Enrollment,
+): EnrollmentDisplayState => {
+  if (e.status === "cancelled") return "cancelled";
+  if (e.status === "pending") return "pending";
+  return new Date(e.expiresAt) > new Date() ? "active" : "expired";
+};
+
+/**
+ * Input para que Hebe habilite un producto directamente (admin_direct).
+ * No lleva fechas ni sesiones: las calcula fn_grant_product_access.
+ */
 export type AdminDirectEnrollmentInput = {
   studentId: ClerkUserId;
   productId: UUID;
   enrolledBy: ClerkUserId;
-  expiresAt: ISODateString;
-  sessionsTotal?: number;
   notes?: string;
 };
 
@@ -85,3 +111,44 @@ export type PaymentFlowEnrollmentInput = {
   expiresAt: ISODateString;
   sessionsTotal: number;
 };
+
+// ——————————————————————————————————————————————
+// OTORGAR / RENOVAR ACCESO (RPC fn_grant_product_access)
+// ——————————————————————————————————————————————
+
+export type GrantProductAccessInput = {
+  studentId: ClerkUserId;
+  productId: UUID;
+  source: EnrollmentSource;
+  /** Obligatorio si source = 'payment_flow'. */
+  orderId?: UUID | null;
+  /** Obligatorio si source = 'admin_direct'. */
+  enrolledBy?: ClerkUserId | null;
+  notes?: string | null;
+};
+
+export type GrantProductAccessFailureReason =
+  | "already_active"
+  | "student_not_found"
+  | "product_not_found"
+  | "enrolled_by_required"
+  | "order_required";
+
+/**
+ * - created: no había matrícula; se creó una nueva.
+ * - renewed: había una vencida/cancelada; se renovó en el lugar (se conserva
+ *   el progreso, las entregas y el historial de reservas).
+ * - already_active: ya tenía acceso vigente (directo o vía programa); no se hizo nada.
+ */
+export type GrantProductAccessResult =
+  | {
+      success: true;
+      action: "created" | "renewed";
+      enrollmentId: UUID;
+      expiresAt: ISODateString;
+    }
+  | { success: false; reason: "already_active"; expiresAt: ISODateString }
+  | {
+      success: false;
+      reason: Exclude<GrantProductAccessFailureReason, "already_active">;
+    };

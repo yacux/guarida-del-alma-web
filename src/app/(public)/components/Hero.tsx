@@ -24,7 +24,7 @@ export default function Hero() {
         />
       </div>
       {/* Contenido */}
-      <div className="container-guarida z-10 flex flex-col justify-center h-full  text-guarida-sky space-y-16">
+      <div className="container-guarida z-10 flex flex-col justify-center h-full  text-guarida-sky space-y-20">
         <br />
         <br />
         {/* Tagline superior */}
@@ -38,7 +38,7 @@ export default function Hero() {
         </h1>
 
         {/* Bajada */}
-        <p className="hidden sm:block text-lg font-light font-spiritual uppercase text-white tracking-wide mx-auto leading-relaxed mt-auto">
+        <p className="hidden sm:block text-lg font-spiritual uppercase text-white tracking-wide mx-auto leading-relaxed mt-auto">
           Un espacio para encontrarte con vos mismo,
           <br /> sanar desde la raíz y vivir con plenitud.
         </p>

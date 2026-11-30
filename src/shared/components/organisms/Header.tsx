@@ -6,7 +6,7 @@ import { Show, UserButton } from "@clerk/nextjs";
 
 export default function Header() {
   return (
-    <header className="bg-linear-to-b from-guarida-dark-violet/92 via-guarida-dark-violet/50 hover:via-guarida-dark-violet/51 via-40% to-transparent text-white pt-2 pb-6 flex fixed top-0 w-full z-50 transition-all transform duration-300">
+    <header className="bg-linear-to-b from-guarida-dark-violet/95 via-guarida-dark-violet/50 hover:via-guarida-dark-violet/51 via-40% to-transparent text-white pt-2 pb-3 flex fixed top-0 w-full z-50 transition-all transform duration-300">
       <div className="container-guarida mx-auto flex items-center justify-between">
         {/* LOGO */}
         <Link

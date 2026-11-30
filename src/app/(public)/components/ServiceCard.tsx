@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import type { ProductType } from "@/core/entities/shared";
@@ -10,6 +12,7 @@ type ServiceCardProps = {
   srcImg: string;
   productType?: ProductType;
   priceArs?: number;
+  onSelect?: () => void;
 };
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
@@ -20,12 +23,12 @@ const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
 
 export default function ServiceCard({
   title,
-  description,
   href,
   cta,
   srcImg,
   productType,
   priceArs = 0,
+  onSelect,
 }: ServiceCardProps) {
   const imageSource = srcImg || "/logo.jpg";
   const typeLabel = productType ? PRODUCT_TYPE_LABELS[productType] : null;
@@ -33,12 +36,21 @@ export default function ServiceCard({
 
   return (
     <div
-      className="h-full relative z-10 w-fit overflow-hidden sm:w-80% shadow-guarida-fuchsia/19 hover:shadow-guarida-fuchsia/23 shadow-xl rounded-xl border 
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect?.();
+        }
+      }}
+      className="h-full relative z-10 w-full overflow-hidden sm:w-80% shadow-guarida-fuchsia/14 hover:shadow-guarida-fuchsia/23 shadow-lg rounded-xl border 
                   transition-all duration-500
                   hover:scale-[1.01] cursor-pointer border-guarida-fuchsia/20 hover:border-guarida-fuchsia/30
-                  bg-white/76 hover:bg-white"
+                  bg-white/76 hover:bg-white text-left"
     >
-      <div className="flex flex-col items-center gap-4 p-2">
+      <div className="flex flex-col h-full gap-4 p-2">
         <Image
           alt={title}
           className="md:h-auto object-cover max-w-full w-full rounded-xl"
@@ -47,8 +59,8 @@ export default function ServiceCard({
           height={140}
         />
 
-        {/* Tipo, precio, título, descripción y CTA */}
-        <div className="grow flex flex-col justify-between gap-1.5 h-full text-guarida-violet p-2">
+        {/* Tipo, precio, título y CTA (sin descripción) */}
+        <div className="grow flex flex-col gap-2 h-full text-guarida-violet p-2">
           <div className="flex items-center justify-between gap-2 text-xs font-semibold">
             {typeLabel && (
               <span className="uppercase tracking-wider text-guarida-fuchsia">
@@ -59,17 +71,16 @@ export default function ServiceCard({
           </div>
 
           <h3
-            className={`text-base md:text-xl font-semibold font-spiritual uppercase mb-0.5 
-                        leading-tight whitespace-pre-line`}
+            className="text-base md:text-xl font-semibold font-spiritual uppercase mb-1 
+                       leading-tight whitespace-pre-line"
           >
             {title}
           </h3>
 
-          <p className="text-sm opacity-90 line-clamp-2">{description}</p>
-
           <Link
             href={href}
-            className="shrink-0 inline-block mr-auto  
+            onClick={(e) => e.stopPropagation()}
+            className="shrink-0 inline-block mr-auto mt-auto  
                      px-5 py-2 rounded-full bg-guarida-fuchsia text-white text-sm font-medium tracking-wide
                      hover:brightness-125 transition-all whitespace-pre-line text-center shadow-lg active:scale-95"
           >

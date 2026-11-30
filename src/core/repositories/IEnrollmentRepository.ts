@@ -7,8 +7,12 @@
 // completamente desacoplados de la infraestructura.
 // ============================================================
 
-import { Enrollment } from "../entities/Enrollment";
-import { ClerkUserId, UUID } from "../entities/shared";
+import type {
+  Enrollment,
+  GrantProductAccessInput,
+  GrantProductAccessResult,
+} from "../entities/Enrollment";
+import type { ClerkUserId, UUID } from "../entities/shared";
 
 export interface IEnrollmentRepository {
   /**
@@ -31,6 +35,18 @@ export interface IEnrollmentRepository {
    * el CU es getStudentDashboardUseCase
    */
   findActiveByStudentId(studentId: ClerkUserId): Promise<Enrollment[]>;
+
+  /**
+   * Recupera TODAS las matrículas de una alumna, sin filtrar por estado
+   * (activas, vencidas, canceladas y pendientes).
+   *
+   * Es para la vista de administración: Hebe necesita ver también las
+   * vencidas para saber si corresponde renovar. Quién decide si una está
+   * vencida es expires_at, no status (ver getEnrollmentDisplayState).
+   *
+   * Usado por: GetStudentDetailUseCase.
+   */
+  findAllByStudentId(studentId: ClerkUserId): Promise<Enrollment[]>;
 
   /**
    * Recupera la matrícula activa correspondiente
@@ -63,9 +79,31 @@ export interface IEnrollmentRepository {
    *
    * 5. Si no existe esa matrícula, el Caso de Uso
    *    lanza un error y no permite acceder al contenido.
+   *
+   * ⚠ Solo ve matrículas DIRECTAS: para un curso incluido en un programa
+   *   devuelve null (el acceso viene por user_entitlements, no por una
+   *   matrícula del curso).
    */
   findActiveByStudentAndProduct(
     studentId: ClerkUserId,
     productId: UUID,
   ): Promise<Enrollment | null>;
+
+  /**
+   * Otorga o renueva el acceso de una alumna a un producto.
+   *
+   * Delega en la RPC fn_grant_product_access, que es la ÚNICA fuente de la
+   * regla (la usan igual la asignación manual y el flujo de pago):
+   *   - ya tiene acceso vigente (directo o vía programa) → no hace nada.
+   *   - matrícula vencida o cancelada → se renueva en el lugar.
+   *   - sin matrícula → alta nueva.
+   *
+   * Devuelve el resultado de negocio; lanza un Error solo ante fallas
+   * técnicas (red, permisos, producto sin duración configurada).
+   *
+   * Usado por: AssignProductToStudentUseCase.
+   */
+  grantProductAccess(
+    input: GrantProductAccessInput,
+  ): Promise<GrantProductAccessResult>;
 }

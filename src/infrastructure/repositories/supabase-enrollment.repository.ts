@@ -4,8 +4,30 @@
 
 import { SupabaseClient } from "@supabase/supabase-js";
 import { Enrollment } from "@/core/entities/Enrollment";
-import type { ClerkUserId, UUID } from "@/core/entities/shared"; // <-- Añadimos UUID aquí
+import type {
+  GrantProductAccessFailureReason,
+  GrantProductAccessInput,
+  GrantProductAccessResult,
+} from "@/core/entities/Enrollment";
+import type { ClerkUserId, UUID } from "@/core/entities/shared";
 import { IEnrollmentRepository } from "@/core/repositories/IEnrollmentRepository";
+
+// Shape del JSONB que devuelve la RPC fn_grant_product_access.
+interface GrantRpcResult {
+  success: boolean;
+  action?: "created" | "renewed";
+  enrollment_id?: string;
+  expires_at?: string;
+  reason?: string;
+}
+
+const FAILURE_REASONS: GrantProductAccessFailureReason[] = [
+  "already_active",
+  "student_not_found",
+  "product_not_found",
+  "enrolled_by_required",
+  "order_required",
+];
 
 export class SupabaseEnrollmentRepository implements IEnrollmentRepository {
   // 1. DECLARACIÓN DE PROPIEDAD
@@ -85,6 +107,24 @@ export class SupabaseEnrollmentRepository implements IEnrollmentRepository {
     return listaDeMatriculasLimpia;
   }
 
+  // 3b. LISTADO COMPLETO (todas las matrículas, sin filtrar por estado)
+  // Para administración: incluye vencidas, canceladas y pendientes.
+  async findAllByStudentId(studentId: ClerkUserId): Promise<Enrollment[]> {
+    const respuesta = await this.supabase
+      .from("enrollments")
+      .select("*")
+      .eq("student_id", studentId)
+      .order("started_at", { ascending: false });
+
+    if (respuesta.error) {
+      throw new Error(
+        `Error cargando todas las matrículas desde Supabase: ${respuesta.error.message}`,
+      );
+    }
+
+    return (respuesta.data ?? []).map((fila) => this.rowToDomain(fila));
+  }
+
   // 4. OTRO MÉTODO DEL CONTRATO: VERIFICACIÓN DE ACCESO
   // Recupera la matrícula activa correspondiente a un producto específico.
   async findActiveByStudentAndProduct(
@@ -150,5 +190,83 @@ export class SupabaseEnrollmentRepository implements IEnrollmentRepository {
     // PASO E: RETORNO DE DATOS
     // -------------------------------------------------------------------------
     return matriculaTraducida;
+  }
+
+  // 5. OTORGAR / RENOVAR ACCESO (RPC)
+  // Toda la regla vive en SQL (fn_grant_product_access): acá solo se invoca la
+  // función y se traduce su JSONB al resultado de dominio.
+  async grantProductAccess(
+    input: GrantProductAccessInput,
+  ): Promise<GrantProductAccessResult> {
+    const { data, error } = await this.supabase.rpc("fn_grant_product_access", {
+      p_student_id: input.studentId,
+      p_product_id: input.productId,
+      p_source: input.source,
+      p_order_id: input.orderId ?? null,
+      p_enrolled_by: input.enrolledBy ?? null,
+      p_notes: input.notes ?? null,
+    });
+
+    // Falla técnica: red, permisos (guard 42501), producto sin duración, etc.
+    if (error) {
+      throw new Error(`Error en RPC fn_grant_product_access: ${error.message}`);
+    }
+
+    const result = data as GrantRpcResult | null;
+
+    if (result?.success) {
+      if (!result.action || !result.enrollment_id || !result.expires_at) {
+        throw new Error(
+          "Respuesta incompleta de fn_grant_product_access (éxito sin datos).",
+        );
+      }
+      return {
+        success: true,
+        action: result.action,
+        enrollmentId: result.enrollment_id,
+        expiresAt: result.expires_at,
+      };
+    }
+
+    const reason = result?.reason as
+      | GrantProductAccessFailureReason
+      | undefined;
+    if (!reason || !FAILURE_REASONS.includes(reason)) {
+      throw new Error(
+        `Respuesta inesperada de fn_grant_product_access: ${JSON.stringify(data)}`,
+      );
+    }
+
+    if (reason === "already_active") {
+      if (!result?.expires_at) {
+        throw new Error(
+          "already_active sin expires_at en fn_grant_product_access.",
+        );
+      }
+      return { success: false, reason, expiresAt: result.expires_at };
+    }
+
+    return { success: false, reason };
+  }
+
+  // TRADUCTOR (Mapper) para los métodos nuevos
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private rowToDomain(fila: any): Enrollment {
+    return {
+      id: fila.id,
+      studentId: fila.student_id,
+      productId: fila.product_id,
+      orderId: fila.order_id,
+      source: fila.source,
+      enrolledBy: fila.enrolled_by,
+      status: fila.status,
+      startedAt: fila.started_at,
+      expiresAt: fila.expires_at,
+      sessionsTotal: fila.sessions_total,
+      sessionsUsed: fila.sessions_used,
+      notes: fila.notes,
+      createdAt: fila.created_at,
+      updatedAt: fila.updated_at,
+    };
   }
 }
