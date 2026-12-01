@@ -1,5 +1,5 @@
 // ============================================================================
-// src/application/use-cases/get-profile/GetProfileUseCase.ts
+// src/application/use-cases/get-student-profile/get-student-profile.use-case.ts
 //
 // RESPONSABILIDAD
 // ----------------

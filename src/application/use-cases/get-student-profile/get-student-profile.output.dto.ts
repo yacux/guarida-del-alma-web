@@ -16,7 +16,7 @@ export interface GetProfileOutputDto {
 
   avatarUrl: string | null;
 
-  role: "student" | "admin";
+  role: "student" | "admin" | "professor";
 
   createdAt: string;
 
