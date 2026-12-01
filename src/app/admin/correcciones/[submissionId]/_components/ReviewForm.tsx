@@ -1,5 +1,5 @@
 // ============================================================
-// src/app/(admin)/correcciones/[submissionId]/_components/ReviewForm.tsx
+// src/app/admin/correcciones/[submissionId]/_components/ReviewForm.tsx
 // ============================================================
 
 "use client";
@@ -12,8 +12,19 @@ import type { UUID } from "@/core/entities/shared";
 
 interface Props {
   submissionId: UUID;
+  /** Solo para mostrar "Se aprobará / Se rechazará". La decisión real la toma el servidor. */
   approvalMinScore: number;
 }
+
+const ERROR_MESSAGE: Record<string, string> = {
+  invalid_score: "La nota debe ser un número entero entre 1 y 100.",
+  already_reviewed:
+    "Esta entrega ya fue corregida por otra persona. No se guardó tu corrección.",
+  not_found: "No encontramos esta entrega.",
+  forbidden: "No tenés permiso para corregir esta entrega.",
+  unexpected_error:
+    "No se pudo guardar la corrección. Probá de nuevo en unos minutos.",
+};
 
 export function ReviewForm({ submissionId, approvalMinScore }: Props) {
   const router = useRouter();
@@ -34,7 +45,7 @@ export function ReviewForm({ submissionId, approvalMinScore }: Props) {
     setError(null);
 
     if (!isValid) {
-      setError("La nota debe ser un número entero entre 1 y 100.");
+      setError(ERROR_MESSAGE.invalid_score);
       return;
     }
 
@@ -43,18 +54,18 @@ export function ReviewForm({ submissionId, approvalMinScore }: Props) {
         submissionId,
         feedbackText,
         score: scoreNum,
-        approvalMinScore,
       });
 
       if (result.success) {
         router.push("/admin/correcciones");
-      } else {
-        setError(
-          result.reason === "already_reviewed"
-            ? "Esta entrega ya fue corregida."
-            : "La nota debe ser un número entero entre 1 y 100.",
-        );
+        return;
       }
+
+      setError(ERROR_MESSAGE[result.reason] ?? ERROR_MESSAGE.unexpected_error);
+
+      // Otra persona corrigió primero: se recarga la página, que ahora muestra
+      // la entrega como corregida (sin formulario) y con su devolución.
+      if (result.reason === "already_reviewed") router.refresh();
     });
   }
 

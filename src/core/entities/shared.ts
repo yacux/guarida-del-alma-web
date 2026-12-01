@@ -15,7 +15,7 @@ export type ClerkUserId = string;
 // ——————————————————————————————————————————————
 // Roles
 // ——————————————————————————————————————————————
-export type UserRole = "student" | "admin";
+export type UserRole = "student" | "admin" | "professor";
 
 // ——————————————————————————————————————————————
 // Productos

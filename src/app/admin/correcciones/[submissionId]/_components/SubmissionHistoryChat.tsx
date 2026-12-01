@@ -18,7 +18,7 @@ export function SubmissionHistoryChat({ history }: Props) {
         {history.length === 1 ? "intento" : "intentos"})
       </h2>
 
-      {history.map(({ submission, feedback }) => (
+      {history.map(({ submission, feedback, reviewerName }) => (
         <div key={submission.id} className="flex flex-col gap-2">
           {/* Burbuja de la alumna — entrega */}
           <div className="max-w-[85%] self-start rounded-2xl rounded-tl-sm border border-white/5 bg-guarida-dark-violet p-4">
@@ -35,11 +35,13 @@ export function SubmissionHistoryChat({ history }: Props) {
             ))}
           </div>
 
-          {/* Burbuja de Hebe — corrección, si existe */}
+          {/* Burbuja de quien corrigió — Hebe o un profesor, si existe */}
           {feedback ? (
             <div className="max-w-[85%] self-end rounded-2xl rounded-tr-sm border border-guarida-violet/20 bg-guarida-violet/10 p-4">
               <div className="mb-1 flex items-center justify-between">
-                <p className="text-xs font-medium text-white/40">Hebe</p>
+                <p className="text-xs font-medium text-white/40">
+                  {reviewerName ?? "Docente"}
+                </p>
                 <span
                   className={`text-sm font-bold ${feedback.isApproved ? "text-guarida-sky" : "text-red-400"}`}
                 >

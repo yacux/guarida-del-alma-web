@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  CreateFeedbackResult,
   ISubmissionRepository,
   SubmissionReviewItem,
 } from "@/core/repositories/ISubmissionRepository";
@@ -38,6 +39,10 @@ interface FeedbackRow {
   is_approved: boolean;
   reviewed_at: string;
 }
+
+// Códigos de error de PostgreSQL que llegan a través de PostgREST.
+const PG_UNIQUE_VIOLATION = "23505";
+const PG_INSUFFICIENT_PRIVILEGE = "42501"; // incluye "violates row-level security policy"
 
 // ── Implementación ───────────────────────────────────────────
 
@@ -126,18 +131,11 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
     return this.submissionRowToDomain(data as SubmissionRow);
   }
 
-  // ── Cola de corrección (admin) ──────────────────────────────
+  // ── Cola de corrección (Hebe y profesores) ───────────────────
+  //
+  // El alcance lo decide RLS: Hebe ve todo, un profesor solo lo de sus productos.
 
   async findAllPendingReview(): Promise<SubmissionReviewItem[]> {
-    //
-    // Estrategia: query base + batch fetches por IDs distintos,
-    // en vez de un embedding anidado de PostgREST. Es más código
-    // pero no depende de que PostgREST infiera correctamente las
-    // relaciones FK anidadas (module_assignments → modules →
-    // products → product_courses), que puede ser frágil si hay
-    // ambigüedad de nombres de constraint.
-    //
-
     // 1. Submissions pendientes, las más antiguas primero
     const { data: submissionRows, error: subError } = await this.client
       .from("assignment_submissions")
@@ -150,14 +148,109 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
         `[SubmissionRepository.findAllPendingReview] ${subError.message}`,
       );
 
-    const submissions = (submissionRows ?? []) as SubmissionRow[];
+    return this.buildReviewItems((submissionRows ?? []) as SubmissionRow[]);
+  }
+
+  async findReviewItemById(
+    submissionId: UUID,
+  ): Promise<SubmissionReviewItem | null> {
+    const { data, error } = await this.client
+      .from("assignment_submissions")
+      .select("*")
+      .eq("id", submissionId)
+      .maybeSingle();
+
+    if (error)
+      throw new Error(
+        `[SubmissionRepository.findReviewItemById] ${error.message}`,
+      );
+
+    // null = no existe, o RLS no se la deja ver a quien consulta.
+    if (!data) return null;
+
+    const items = await this.buildReviewItems([data as SubmissionRow]);
+    return items[0] ?? null;
+  }
+
+  async findReviewerNames(
+    reviewerIds: ClerkUserId[],
+  ): Promise<Record<ClerkUserId, string>> {
+    const ids = [...new Set(reviewerIds)];
+    if (ids.length === 0) return {};
+
+    const { data, error } = await this.client
+      .from("profiles")
+      .select("id, username")
+      .in("id", ids);
+
+    if (error)
+      throw new Error(
+        `[SubmissionRepository.findReviewerNames] ${error.message}`,
+      );
+
+    return Object.fromEntries(
+      (data ?? []).map((p: { id: string; username: string }) => [
+        p.id,
+        p.username,
+      ]),
+    );
+  }
+
+  async createFeedback(
+    input: CreateModuleSubmissionFeedbackInput,
+  ): Promise<CreateFeedbackResult> {
+    const { data, error } = await this.client
+      .from("assignment_feedback")
+      .insert({
+        submission_id: input.submissionId,
+        reviewer_id: input.reviewerId,
+        feedback_text: input.feedbackText,
+        score: input.score,
+        is_approved: input.isApproved,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      // UNIQUE(submission_id): otra persona corrigió primero (incluye el caso
+      // de dos correcciones simultáneas: la base deja pasar solo una).
+      if (error.code === PG_UNIQUE_VIOLATION) {
+        return { status: "already_reviewed" };
+      }
+      // RLS: no es admin ni profesor de ese producto, o firmó a nombre de otra.
+      if (error.code === PG_INSUFFICIENT_PRIVILEGE) {
+        return { status: "forbidden" };
+      }
+      throw new Error(`[SubmissionRepository.createFeedback] ${error.message}`);
+    }
+
+    return {
+      status: "created",
+      feedback: this.feedbackRowToDomain(data as FeedbackRow),
+    };
+  }
+
+  // ── Armado de items de revisión (compartido) ─────────────────
+  //
+  // Estrategia: batch fetches por IDs distintos, en vez de un embedding
+  // anidado de PostgREST. Es más código pero no depende de que PostgREST
+  // infiera correctamente las relaciones FK anidadas (module_assignments →
+  // modules → products → product_courses), que puede ser frágil si hay
+  // ambigüedad de nombres de constraint.
+  //
+  // Cada consulta respeta RLS: para un profesor, solo vuelven filas de sus
+  // productos (todas esas tablas tienen su policy de profesor).
+
+  private async buildReviewItems(
+    submissions: SubmissionRow[],
+  ): Promise<SubmissionReviewItem[]> {
     if (submissions.length === 0) return [];
 
-    // 2. IDs distintos para las consultas batch
+    // IDs distintos para las consultas batch
     const assignmentIds = [...new Set(submissions.map((s) => s.assignment_id))];
     const studentIds = [...new Set(submissions.map((s) => s.student_id))];
 
-    // 3. Assignments → título + module_id
+    // Assignments → título + module_id
     const { data: assignmentRows, error: aError } = await this.client
       .from("module_assignments")
       .select("id, title, module_id")
@@ -165,14 +258,14 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
 
     if (aError)
       throw new Error(
-        `[SubmissionRepository.findAllPendingReview] assignments: ${aError.message}`,
+        `[SubmissionRepository.buildReviewItems] assignments: ${aError.message}`,
       );
 
     const moduleIds = [
       ...new Set((assignmentRows ?? []).map((a) => a.module_id)),
     ];
 
-    // 4. Modules → título + product_id
+    // Modules → título + product_id
     const { data: moduleRows, error: mError } = await this.client
       .from("modules")
       .select("id, title, product_id")
@@ -180,14 +273,14 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
 
     if (mError)
       throw new Error(
-        `[SubmissionRepository.findAllPendingReview] modules: ${mError.message}`,
+        `[SubmissionRepository.buildReviewItems] modules: ${mError.message}`,
       );
 
     const productIds = [
       ...new Set((moduleRows ?? []).map((m) => m.product_id)),
     ];
 
-    // 5. Products (nombre) + product_courses (approval_min_score) en paralelo
+    // Products (nombre) + product_courses (approval_min_score) en paralelo
     const [
       { data: productRows, error: pError },
       { data: courseRows, error: cError },
@@ -201,14 +294,14 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
 
     if (pError)
       throw new Error(
-        `[SubmissionRepository.findAllPendingReview] products: ${pError.message}`,
+        `[SubmissionRepository.buildReviewItems] products: ${pError.message}`,
       );
     if (cError)
       throw new Error(
-        `[SubmissionRepository.findAllPendingReview] product_courses: ${cError.message}`,
+        `[SubmissionRepository.buildReviewItems] product_courses: ${cError.message}`,
       );
 
-    // 6. Profiles (email + username)
+    // Profiles (email + username)
     const { data: profileRows, error: profError } = await this.client
       .from("profiles")
       .select("id, email, username")
@@ -216,10 +309,10 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
 
     if (profError)
       throw new Error(
-        `[SubmissionRepository.findAllPendingReview] profiles: ${profError.message}`,
+        `[SubmissionRepository.buildReviewItems] profiles: ${profError.message}`,
       );
 
-    // ── Armar mapas de lookup O(1) ──────────────────────────────
+    // ── Mapas de lookup O(1) ────────────────────────────────────
     const assignmentById = new Map(
       (assignmentRows ?? []).map((a) => [a.id, a]),
     );
@@ -264,27 +357,6 @@ export class SupabaseSubmissionRepository implements ISubmissionRepository {
     }
 
     return items;
-  }
-
-  async createFeedback(
-    input: CreateModuleSubmissionFeedbackInput,
-  ): Promise<ModuleSubmissionFeedback> {
-    const { data, error } = await this.client
-      .from("assignment_feedback")
-      .insert({
-        submission_id: input.submissionId,
-        reviewer_id: input.reviewerId,
-        feedback_text: input.feedbackText,
-        score: input.score,
-        is_approved: input.isApproved,
-      })
-      .select()
-      .single();
-
-    if (error)
-      throw new Error(`[SubmissionRepository.createFeedback] ${error.message}`);
-
-    return this.feedbackRowToDomain(data as FeedbackRow);
   }
 
   // ── Mappers ────────────────────────────────────────────────

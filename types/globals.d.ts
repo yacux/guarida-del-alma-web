@@ -11,7 +11,7 @@ export {};
 declare global {
   interface CustomJwtSessionClaims {
     metadata: {
-      role?: "student" | "admin";
+      role?: "student" | "professor" | "admin";
     };
   }
 }

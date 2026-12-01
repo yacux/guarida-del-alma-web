@@ -1,19 +1,14 @@
-// ============================================================
 // src/application/use-cases/review-submission/ReviewSubmissionUseCase.input.dto.ts
-// ============================================================
 
 import type { UUID, ClerkUserId } from "@/core/entities/shared";
 
 export interface ReviewSubmissionInput {
   submissionId: UUID;
-  /** Clerk ID de Hebe (siempre admin). */
+  /** Quien corrige (Clerk ID de Hebe o de un profesor). */
   reviewerId: ClerkUserId;
   feedbackText: string | null;
-  /** 1-100. Validado acá y también con CHECK en DB. */
+  /** Nota entera de 1 a 100. */
   score: number;
-  /**
-   * Nota mínima del curso para aprobar. Viene del SubmissionReviewItem
-   * que la UI ya tiene en pantalla (evita una consulta extra al curso).
-   */
-  approvalMinScore: number;
+  // La nota mínima de aprobación ya NO viaja desde el navegador: el caso de uso
+  // la obtiene del curso (product_courses.approval_min_score) en el servidor.
 }

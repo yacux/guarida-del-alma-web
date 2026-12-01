@@ -2,11 +2,12 @@
 // src/app/admin/correcciones/[submissionId]/page.tsx
 // ============================================================
 
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { createSupabaseServerClient } from "@/infrastructure/config/supabaseServerClient";
 import { SupabaseSubmissionRepository } from "@/infrastructure/repositories/supabase-submission.repository";
-import { GetPendingSubmissionsUseCase } from "@/application/use-cases/get-pending-submissions/GetPendingSubmissionsUseCase";
+import { GetSubmissionReviewItemUseCase } from "@/application/use-cases/get-submission-review-item/GetSubmissionReviewItemUseCase";
 import { GetSubmissionHistoryUseCase } from "@/application/use-cases/get-submission-history/GetSubmissionHistoryUseCase";
 import { SubmissionHistoryChat } from "./_components/SubmissionHistoryChat";
 import { ReviewForm } from "./_components/ReviewForm";
@@ -14,6 +15,8 @@ import { ReviewForm } from "./_components/ReviewForm";
 interface Props {
   params: Promise<{ submissionId: string }>;
 }
+
+const PENDING_STATUSES = ["pending_review", "recovery_pending"];
 
 export default async function SubmissionReviewPage({ params }: Props) {
   const { submissionId } = await params;
@@ -24,10 +27,12 @@ export default async function SubmissionReviewPage({ params }: Props) {
   const client = await createSupabaseServerClient();
   const submissionRepository = new SupabaseSubmissionRepository(client);
 
-  const { items } = await new GetPendingSubmissionsUseCase(
+  // Una consulta puntual (antes se recorría toda la cola). Si la entrega no
+  // existe, o es de un producto que este profesor no tiene asignado, RLS no la
+  // devuelve y se muestra 404.
+  const item = await new GetSubmissionReviewItemUseCase(
     submissionRepository,
-  ).execute();
-  const item = items.find((i) => i.submissionId === submissionId);
+  ).execute(submissionId);
   if (!item) notFound();
 
   // Historial completo: todos los intentos + su feedback,
@@ -36,6 +41,11 @@ export default async function SubmissionReviewPage({ params }: Props) {
   const history = await new GetSubmissionHistoryUseCase(
     submissionRepository,
   ).execute(item.assignmentId, item.studentId);
+
+  const isPending = PENDING_STATUSES.includes(item.status);
+  const reviewedBy = history.find(
+    (h) => h.submission.id === item.submissionId,
+  )?.reviewerName;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
@@ -53,10 +63,26 @@ export default async function SubmissionReviewPage({ params }: Props) {
 
       <SubmissionHistoryChat history={history} />
 
-      <ReviewForm
-        submissionId={item.submissionId}
-        approvalMinScore={item.approvalMinScore}
-      />
+      {isPending ? (
+        <ReviewForm
+          submissionId={item.submissionId}
+          approvalMinScore={item.approvalMinScore}
+        />
+      ) : (
+        <div className="rounded-xl border border-white/10 bg-guarida-dark-violet p-5">
+          <p className="text-sm text-white/70">
+            Esta entrega ya fue corregida
+            {reviewedBy ? ` por ${reviewedBy}` : ""}. No hace falta hacer nada
+            más.
+          </p>
+          <Link
+            href="/admin/correcciones"
+            className="mt-3 inline-block text-sm text-guarida-sky hover:underline"
+          >
+            Volver a las correcciones
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
