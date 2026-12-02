@@ -119,6 +119,8 @@ export class SupabaseProductDetailsRepository implements IProductDetailsReposito
             grantsCertificate: response.data.grants_certificate,
             accessDurationMonths: response.data.access_duration_months,
             approvalMinScore: response.data.approval_min_score,
+            offersProfessionalCertificate:
+              response.data.offers_professional_certificate,
           },
         };
 
