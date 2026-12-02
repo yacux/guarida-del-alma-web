@@ -15,6 +15,7 @@ import { ProductHero } from "../shared/ProductHero";
 import { WelcomeVideo } from "../shared/WelcomeVideo";
 import { AnnouncementSection } from "../program/sections/AnnouncementSection";
 import { ModuleListSection } from "./sections/ModuleListSection";
+import { CertificatesSection } from "./sections/CertificatesSection";
 
 interface CourseContentProps {
   course: Course;
@@ -47,6 +48,14 @@ export function CourseContent({
 
       {/* 4. Lista de módulos */}
       <ModuleListSection modules={modules} courseSlug={course.slug} />
+
+      {/* 5. Certificados: participación (siempre) y profesional (si el curso lo ofrece) */}
+      <CertificatesSection
+        courseName={course.name}
+        offersProfessionalCertificate={
+          course.courseDetails.offersProfessionalCertificate
+        }
+      />
     </div>
   );
 }

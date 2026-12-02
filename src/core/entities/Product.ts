@@ -63,6 +63,7 @@ export interface CourseDetails {
   grantsCertificate: boolean;
   accessDurationMonths: number;
   approvalMinScore: number;
+  offersProfessionalCertificate: boolean;
 }
 
 export interface Course extends Product {

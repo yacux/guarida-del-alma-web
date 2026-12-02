@@ -27,7 +27,9 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <h1 className="text-xl font-semibold text-white">Panel de Hebe</h1>
+      <h1 className="text-xl font-semibold text-white">
+        Panel de administración
+      </h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {cards.map((c) => (

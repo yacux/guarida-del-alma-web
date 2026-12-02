@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { createSupabaseServerClient } from "@/infrastructure/config/supabaseServerClient";
 import { SupabaseProductRepository } from "@/infrastructure/repositories/supabase-product.repository";
-import { GetActiveProductsUseCase } from "@/application/use-cases/get-active-products/GetActiveProductsUseCase";
+import { SupabaseProfessorProductRepository } from "@/infrastructure/repositories/supabase-professor-product.repository";
+import { GetManageableProductsUseCase } from "@/application/use-cases/get-manageable-products/GetManageableProductsUseCase";
 
 const TYPE_LABEL = {
   course: "Curso",
@@ -13,13 +14,16 @@ const TYPE_LABEL = {
 } as const;
 
 export default async function AvisosPage() {
-  const { userId } = await auth();
+  const { userId, sessionClaims } = await auth();
   if (!userId) redirect("/sign-in");
 
   const client = await createSupabaseServerClient();
-  const products = await new GetActiveProductsUseCase(
+
+  // Hebe ve todos los productos activos; un profesor, solo los que tiene asignados.
+  const { products } = await new GetManageableProductsUseCase(
     new SupabaseProductRepository(client),
-  ).execute();
+    new SupabaseProfessorProductRepository(client),
+  ).execute({ role: sessionClaims?.metadata?.role, userId });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
@@ -31,6 +35,12 @@ export default async function AvisosPage() {
       </div>
 
       <div className="flex flex-col gap-2">
+        {products.length === 0 && (
+          <p className="text-sm text-white/40">
+            Todavía no tenés productos asignados.
+          </p>
+        )}
+
         {products.map((p) => (
           <Link
             key={p.id}

@@ -7,6 +7,9 @@ import { auth } from "@clerk/nextjs/server";
 import { createSupabaseServerClient } from "@/infrastructure/config/supabaseServerClient";
 import { SupabaseAnnouncementRepository } from "@/infrastructure/repositories/supabase-announcement.repository";
 import { SupabaseProductRepository } from "@/infrastructure/repositories/supabase-product.repository";
+import { SupabaseProfessorProductRepository } from "@/infrastructure/repositories/supabase-professor-product.repository";
+import { GetManageableProductsUseCase } from "@/application/use-cases/get-manageable-products/GetManageableProductsUseCase";
+import { canManageProduct } from "@/core/auth/policies/product-scope.policy";
 import { AnnouncementForm } from "./_components/AnnouncementForm";
 import { TogglePinButton } from "./_components/TogglePinButton"; // 👈 Importamos el botón cliente
 
@@ -16,16 +19,28 @@ interface Props {
 
 export default async function AvisosProductPage({ params }: Props) {
   const { productId } = await params;
-  const { userId } = await auth();
+  const { userId, sessionClaims } = await auth();
   if (!userId) redirect("/sign-in");
+  const role = sessionClaims?.metadata?.role;
 
   const client = await createSupabaseServerClient();
 
-  // 1. Instanciamos ambos repositorios
+  // 1. Instanciamos los repositorios
   const productRepo = new SupabaseProductRepository(client);
   const announcementRepo = new SupabaseAnnouncementRepository(client);
 
-  // 2. Ejecutamos las dos búsquedas en paralelo con Promise.all
+  // 2. Alcance: un profesor solo entra a los productos que tiene asignados
+  //    (a la URL de otro producto ve un 404). RLS lo impone igual en la base.
+  const { assignedProductIds } = await new GetManageableProductsUseCase(
+    productRepo,
+    new SupabaseProfessorProductRepository(client),
+  ).execute({ role, userId });
+
+  if (!canManageProduct(role, productId, assignedProductIds)) {
+    notFound();
+  }
+
+  // 3. Ejecutamos las dos búsquedas en paralelo con Promise.all
   const [product, announcements] = await Promise.all([
     productRepo.findById(productId),
     announcementRepo.findByProductId(productId),
