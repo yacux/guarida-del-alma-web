@@ -49,8 +49,8 @@ export default function Home() {
                     src="/hebeVertical2.jpeg"
                     alt="Hebe, coach de bienestar integral en La Guarida del Alma"
                     className="object-cover object-top"
-                    width={1600}
-                    height={2396}
+                    width={702}
+                    height={1000}
                     priority
                   />
                 </div>
@@ -58,9 +58,11 @@ export default function Home() {
                 <div className="mx-auto relative w-full aspect-video rounded-2xl overflow-hidden border border-guarida-violet/10 lg:hidden">
                   <Image
                     src="/hebeHorizontal3.jpeg"
-                    alt="Hebe, coach de bienestar integral (versión mobile)"
-                    className="object-cover"
-                    fill
+                    alt="Hebe, coach de bienestar integral"
+                    className="block w-full h-full object-cover"
+                    sizes="100vw"
+                    width={1500}
+                    height={1000}
                     priority
                   />
                 </div>

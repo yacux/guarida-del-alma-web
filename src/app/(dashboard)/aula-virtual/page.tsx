@@ -5,8 +5,12 @@ import { SupabaseEnrollmentRepository } from "@/infrastructure/repositories/supa
 import { SupabaseProductRepository } from "@/infrastructure/repositories/supabase-product.repository";
 import { GetStudentDashboardUseCase } from "@/application/use-cases/get-student-dashboard/get-student-dashboard.UseCase";
 import StudentDashboardGrid from "./_components/StudentDashboardGrid";
+import { redirect } from "next/navigation";
+import { isStaffRole } from "@/shared/auth/aulaVirtualHref";
 
 export default async function AulaVirtualPage() {
+  const { sessionClaims } = await auth();
+  if (isStaffRole(sessionClaims?.metadata?.role)) redirect("/admin");
   const { userId } = await auth();
 
   if (!userId) {

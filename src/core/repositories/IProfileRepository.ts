@@ -18,7 +18,12 @@ export interface IProfileRepository {
   // para desarrollar en el Futuro:
   // update(profile: Profile): Promise<Profile>;
 
-  findById(ProfileId: string): Promise<Profile>; // encontrar un perfil mediante el id
+  /**
+   * Busca un perfil por id. Devuelve null si no existe O si quien consulta no
+   * tiene permiso para verlo (RLS: un profesor solo ve a las alumnas de sus
+   * productos). Las dos situaciones se tratan igual: no se revela si existe.
+   */
+  findById(ProfileId: string): Promise<Profile | null>; // encontrar un perfil mediante el id
 
   findAllStudents(): Promise<Profile[]>;
 }

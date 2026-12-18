@@ -13,4 +13,12 @@ export interface IAccessRepository {
     studentId: ClerkUserId,
     productId: UUID,
   ): Promise<ISODateString | null>;
+
+  /**
+   * ¿Tuvo acceso a este producto y VENCIÓ? (matrícula directa o acceso vía
+   * programa cuyo vencimiento ya pasó.)
+   * Un acceso CANCELADO por administración no cuenta como vencido: conserva su
+   * fecha futura, así que acá da false.
+   */
+  hasExpiredAccess(studentId: ClerkUserId, productId: UUID): Promise<boolean>;
 }

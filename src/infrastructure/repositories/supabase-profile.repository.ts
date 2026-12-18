@@ -30,12 +30,15 @@ export class SupabaseProfileRepository implements IProfileRepository {
     return this.rowToDomain(data);
   }
 
-  async findById(profileId: string): Promise<Profile> {
+  async findById(profileId: string): Promise<Profile | null> {
+    // maybeSingle: si no hay fila (no existe, o RLS no la deja ver) devuelve
+    // null en vez de lanzar un error. Con .single() un profesor que abra la
+    // URL de una alumna ajena provocaba una excepción (pantalla de error).
     const { data, error } = await this.supabase
       .from("profiles")
       .select("*")
       .eq("id", profileId)
-      .single();
+      .maybeSingle();
 
     if (error) {
       throw new Error(
@@ -43,8 +46,7 @@ export class SupabaseProfileRepository implements IProfileRepository {
       );
     }
 
-    // Mapeo directo para un solo objeto
-    return this.rowToDomain(data);
+    return data ? this.rowToDomain(data) : null;
   }
 
   async findAllStudents(): Promise<Profile[]> {

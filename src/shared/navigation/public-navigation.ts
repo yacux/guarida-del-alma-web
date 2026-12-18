@@ -5,10 +5,6 @@ export interface NavLink {
 
 export const PUBLIC_NAVIGATION: NavLink[] = [
   {
-    label: "Aula Virtual",
-    href: "/aula-virtual",
-  },
-  {
     label: "Sesiones",
     href: "/sesiones",
   },

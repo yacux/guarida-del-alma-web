@@ -24,27 +24,33 @@ export default function Hero() {
         />
       </div>
       {/* Contenido */}
-      <div className="container-guarida z-10 flex flex-col justify-center h-full  text-guarida-sky space-y-20">
-        <br />
+      <div className="container-guarida z-10 flex flex-col justify-center h-full  text-guarida-sky space-y-10">
         <br />
         {/* Tagline superior */}
         <p className="text-xs sm:text-sm tracking-[0.4em] uppercase">
           Bienestar · Sanación · Consciencia
         </p>
-
         {/* Título principal */}
-        <h1 className="font-spiritual text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-light leading-none bg-linear-to-b from-guarida-sky via-guarida-sky to-transparent via-60% uppercase bg-clip-text text-transparent">
+        <h1 className="font-spiritual text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-medium leading-none bg-linear-to-b to-guarida-sky via-guarida-sky from-transparent via-20% sm:via-48% uppercase bg-clip-text text-transparent">
           La Guarida del Alma
         </h1>
-
         {/* Bajada */}
-        <p className="hidden sm:block text-lg font-spiritual uppercase text-white tracking-wide mx-auto leading-relaxed mt-auto">
-          Un espacio para encontrarte con vos mismo,
-          <br /> sanar desde la raíz y vivir con plenitud.
+        <p className="hidden sm:block text-lg font-medium  uppercase text-white tracking-wide mx-auto leading-relaxed">
+          Un espacio para{" "}
+          <span className="italic bg-guarida-fuchsia/20 px-2 rounded-lg">
+            encontrarte
+          </span>{" "}
+          con vos mismo,
+          <br />{" "}
+          <span className=" bg-guarida-fuchsia/20 px-2 rounded-lg italic">
+            sanar
+          </span>{" "}
+          desde la raíz y vivir con plenitud.
         </p>
-
+        <br />
+        <br />
         {/* CTAs */}
-        <div className="mt-auto flex flex-col sm:flex-row gap-4 justify-center">
+        <div className="mt-auto sm:mt-0 flex flex-col sm:flex-row gap-4 justify-center">
           <Link
             href="/cursos"
             className="bg-guarida-fuchsia hover:bg-guarida-violet text-white px-8 py-4 rounded-full text-sm tracking-widest uppercase transition-all duration-300 hover:scale-105"

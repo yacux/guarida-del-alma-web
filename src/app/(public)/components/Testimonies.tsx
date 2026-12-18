@@ -115,7 +115,7 @@ export default function Testimonies() {
       >
         {/* Controles */}
         {totalPages > 1 && (
-          <div className="col-span-1 mt-2 flex items-center justify-center gap-6 sm:col-span-2">
+          <div className="col-span-1 cursor-pointer mt-2 flex items-center justify-center gap-6 sm:col-span-2">
             {/* Anterior */}
             <button
               type="button"
@@ -165,7 +165,7 @@ export default function Testimonies() {
               flex h-11 w-11 items-center justify-center rounded-full
               border border-white/30 text-2xl text-white
               transition-all duration-300
-              hover:border-sky-300 hover:bg-sky-300/10 hover:text-sky-200
+              hover:border-sky-300 hover:bg-sky-300/10 cursor-pointer hover:text-sky-200
             "
             >
               →

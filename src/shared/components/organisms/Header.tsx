@@ -3,8 +3,12 @@ import Image from "next/image";
 import MobileMenu from "./MobileMenu";
 import { PUBLIC_NAVIGATION } from "@/shared/navigation/public-navigation";
 import { Show, UserButton } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
+import { getAulaVirtualHref } from "@/shared/auth/aulaVirtualHref";
 
-export default function Header() {
+export default async function Header() {
+  const { sessionClaims } = await auth();
+  const aulaHref = getAulaVirtualHref(sessionClaims?.metadata?.role);
   return (
     <header className="bg-linear-to-b from-guarida-dark-violet/95 via-guarida-dark-violet/50 hover:via-guarida-dark-violet/51 via-40% to-transparent text-white pt-2 pb-3 flex fixed top-0 w-full z-50 transition-all transform duration-300">
       <div className="container-guarida mx-auto flex items-center justify-between">
@@ -28,6 +32,14 @@ export default function Header() {
         {/* NAVEGACIÓN DESKTOP */}
         <nav className="hidden lg:block">
           <ul className="flex items-center gap-6 text-lg">
+            <li>
+              <Link
+                href={aulaHref}
+                className="hover:text-guarida-sky transition"
+              >
+                Aula virtual
+              </Link>
+            </li>
             {PUBLIC_NAVIGATION.map((link) => (
               <li key={link.href}>
                 <Link
@@ -84,7 +96,7 @@ export default function Header() {
         </nav>
 
         {/* COMPONENTE CLIENTE PARA MÓVILES */}
-        <MobileMenu />
+        <MobileMenu aulaHref={aulaHref} />
       </div>
     </header>
   );

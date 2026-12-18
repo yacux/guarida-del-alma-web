@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { PUBLIC_NAVIGATION } from "@/shared/navigation/public-navigation"; // Ajusta la ruta a tu proyecto
+import { PUBLIC_NAVIGATION } from "@/shared/navigation/public-navigation";
 
-export default function MobileMenu() {
+interface MobileMenuProps {
+  aulaHref: string;
+}
+
+export default function MobileMenu({ aulaHref }: MobileMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const closeMenu = () => setIsMenuOpen(false);
@@ -18,12 +22,11 @@ export default function MobileMenu() {
         aria-label={isMenuOpen ? "Close Menu" : "Open Menu"}
       >
         {isMenuOpen ? (
-          /* ICONO DE EQUIS (X) */
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
-            strokeWidth={2.5} /* Un poco más grueso para que resalte */
+            strokeWidth={2.5}
             stroke="currentColor"
             className="w-8 h-8 text-white"
           >
@@ -34,7 +37,6 @@ export default function MobileMenu() {
             />
           </svg>
         ) : (
-          /* ICONO HAMBURGUESA */
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -60,8 +62,8 @@ export default function MobileMenu() {
             : "translate-x-full opacity-0 invisible"
         }`}
       >
-        {/* CONTENEDOR DE ENLACES */}
         <div className="flex flex-col items-center gap-8 w-full px-6">
+          {/* ENLACES PÚBLICOS */}
           {PUBLIC_NAVIGATION.map((link) => (
             <Link
               key={link.href}
@@ -73,7 +75,16 @@ export default function MobileMenu() {
             </Link>
           ))}
 
-          {/* Botón de login */}
+          {/* AULA VIRTUAL DINÁMICA */}
+          <Link
+            href={aulaHref}
+            onClick={closeMenu}
+            className="text-2xl font-medium text-white/90 hover:text-guarida-sky transition-colors"
+          >
+            Aula virtual
+          </Link>
+
+          {/* BOTÓN DE LOGIN */}
           <Link
             href="/login"
             onClick={closeMenu}
