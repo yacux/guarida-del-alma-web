@@ -77,7 +77,7 @@ export default function ServiceSection({
             <span className="italic text-guarida-fuchsia">{strongTitle}</span>
           </h2>
 
-          <ul className="space-y-4 text-center text-guarida-violet/94 text-lg leading-relaxed w-full">
+          <ul className="space-y-4 text-center sm:text-start text-guarida-violet/94 text-lg leading-relaxed w-full">
             {benefits.map((item, index) => (
               <li key={`benefit-${index}`} className="flex w-full gap-3">
                 {item.onlyText ? (

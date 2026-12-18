@@ -60,7 +60,7 @@ export default function TransformationProgramsView({
               Elegí tu camino
             </p>
 
-            <h2 className="mb-5 text-3xl font-spiritual leading-tight text-white sm:text-5xl md:text-5xl">
+            <h2 className="mb-5 text-3xl font-spiritual leading-tight text-white sm:text-5xl">
               Programas de{" "}
               <span className="text-guarida-sky">Transformación</span>
             </h2>

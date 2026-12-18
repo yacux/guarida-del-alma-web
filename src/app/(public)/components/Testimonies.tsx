@@ -1,131 +1,186 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { CarouselControls } from "@/shared/components/molecules/CarouselControls";
+import { useState } from "react";
+import { TestimonyCard } from "./TestimonyCard";
+
 const testimonios = [
   {
     nombre: "Viviana Giadas",
-    edad: "56 años",
-    foto: "/testimoniosFOTOS/1.png",
-    testimonio:
-      "Mi querida Hebe! Gracias por haberme guiado en una sesión tan linda y liberadora con el propósito de encontrar el 'para qué' de mi síntoma. Tu capacidad para guiarme a llegar a la raíz del conflicto y así poder liberar mis emociones me sorprendió gratamente. Fue muy liberador. Gracias, gracias, gracias 🙏🏻✨❤️",
-    stars: 5,
+    foto: "/testimonios/1.jpeg",
+    texto:
+      "Mi querida Hebe! Gracias por haberme guiado en una sesión tan linda y liberadora. Tu capacidad para ayudarme a llegar a la raíz del conflicto y liberar mis emociones me sorprendió gratamente. Fue muy liberador.",
   },
   {
     nombre: "María Dolores Gimenez",
-    edad: "67 años",
-    foto: "/testimoniosFOTOS/2.png",
-    testimonio:
-      "Quiero expresar mi agradecimiento y admiración por el excelente trabajo de Hebe. Su enfoque en la biodescodificación, las 5 leyes biológicas y el coaching han sido de gran ayuda para mí. Los resultados obtenidos gracias a su acompañamiento son verdaderamente inspiradores y me ayudaron a superar conflictos y cambiar creencias que me limitaban. La super recomiendo.",
-    stars: 5,
+    foto: "/testimonios/2.jpeg",
+    texto:
+      "Quiero expresar mi agradecimiento y admiración por el excelente trabajo de Hebe. Su enfoque en la biodescodificación, las 5 leyes biológicas y el coaching me ayudaron a superar conflictos y cambiar creencias que me limitaban. Excelente profesional y persona.",
   },
   {
     nombre: "Selene Tuesta Salazar",
-    edad: null,
-    foto: "/testimoniosFOTOS/3.png",
-    testimonio:
-      "Hebe, mi más sincero agradecimiento por las sesiones de coaching. Tu habilidad para escuchar y guiarme ha sido transformadora. Me ayudaste a identificar creencias limitantes y a reconocer mis propias capacidades. He podido tomar decisiones más alineadas con mis valores y objetivos, y aprendí a manejar mejor mis emociones. Cada sesión fue un espacio seguro. ¡Gracias por tu invaluable contribución a mi proceso de desarrollo personal!",
-    stars: 5,
+    foto: "/testimonios/3.jpeg",
+    texto:
+      "Hebe, gracias por las sesiones de coaching. Me ayudaste a identificar creencias limitantes, reconocer mis capacidades y tomar decisiones más alineadas con mis valores. Cada sesión fue un espacio seguro y transformador.",
   },
   {
     nombre: "Ornela Serodino",
-    edad: "37 años",
-    foto: "/testimoniosFOTOS/5.png",
-    testimonio:
-      "Siempre voy a estar agradecida con Hebe, porque me guió y acompañó de una forma amorosa y profesional. En más de una oportunidad me brindó la claridad que necesitaba y la capacidad de reflexionar encontrando respuestas a los 'para qué' de los síntomas que me generaban malestar. Sin duda recomiendo que puedan experimentar su calidez y guía en primera persona. Gracias gracias gracias ✨",
-    stars: 5,
+    foto: "/testimonios/4.jpeg",
+    texto:
+      "Siempre voy a estar agradecida con Hebe por acompañarme de una forma amorosa y profesional. Me brindó claridad y me ayudó a encontrar respuestas a los 'para qué' de los síntomas que me generaban malestar. Recomiendo su calidez y guía.",
+  },
+  {
+    nombre: "Lorna Caballero",
+    foto: "/testimonios/5.jpeg",
+    texto:
+      "Estoy muy feliz por el proceso que viví con Hebe. Me sentí muy acompañada y en cada sesión me llevaba herramientas que luego aplicaba en distintas situaciones. Me sirvieron de guía para enfrentar lo que estaba transitando.",
+  },
+  {
+    nombre: "Leonardo Selman",
+    foto: "/testimonios/6.jpeg",
+    texto:
+      "Trabajé con Hebe en sesiones individuales para reconocer trabas, patrones de conducta y emociones. Con herramientas concretas pude visualizar y trabajar esos patrones, ganar confianza y aprender técnicas de descarga y contención emocional.",
+  },
+  {
+    nombre: "María Eugenia Fazio",
+    foto: "/testimonios/7.jpeg",
+    texto:
+      "Desde que conocí a Hebe, he sentido una fuerte conexión con mi cuerpo y mis emociones. Me permitió liberar aquello que por años estuvo reprimido y volver a ser yo misma: niña, mujer, bailarina y soñadora. Cada encuentro es un espacio de libertad y conexión.",
+  },
+  {
+    nombre: "Verónica Alvarez",
+    foto: "/testimonios/8.jpeg",
+    texto:
+      "Gracias Hebe por compartir tu sabiduría. A través de tus prácticas pude trabajar dolencias físicas y emocionales. El taller 'Desata tu voz' fue una experiencia enriquecedora, liberadora y sanadora, donde encontré mi fortaleza y mi poder.",
+  },
+  {
+    nombre: "Andre Romeo",
+    foto: "/testimonios/9.jpeg",
+    texto:
+      "Participé del taller 'Desata tu Voz'. Hebe nos guía en un trabajo profundo que me permitió reconocer dinámicas que no me dejaban expresar lo que sentía. Hoy elijo hacerlo. Gracias por esta toma de conciencia y este impulso hacia el cambio.",
+  },
+  {
+    nombre: "Celina Torres",
+    foto: "/testimonios/10.jpeg",
+    texto:
+      "Mi filosofía holística se nutre con el aporte profesional, humano y práctico de Hebe. Valoro su atención personalizada y las sesiones grupales. Me dio herramientas para expandir mi mente, abrazarme y continuar en paz. Es muy sanador conectar desde la luz.",
   },
 ];
 
-function StarRating({ count }: { count: number }) {
-  return (
-    <div className="flex gap-1 mb-4" aria-label={`${count} estrellas`}>
-      {Array.from({ length: count }).map((_, i) => (
-        <span key={i} className="text-guarida-sky text-lg">
-          ★
-        </span>
-      ))}
-    </div>
-  );
+export interface Testimonio {
+  nombre: string;
+  foto: string;
+  texto: string;
 }
 
+interface TestimoniesProps {
+  testimonios: Testimonio[];
+}
+
+const PAGE_SIZE = 2;
+
 export default function Testimonies() {
-  const [current, setCurrent] = useState(0);
-  const total = testimonios.length;
+  const [currentPage, setCurrentPage] = useState(0);
 
-  const prev = useCallback(
-    () => setCurrent((c) => (c - 1 + total) % total),
-    [total],
+  const totalPages = Math.max(1, Math.ceil(testimonios.length / PAGE_SIZE));
+
+  const startIndex = currentPage * PAGE_SIZE;
+
+  const visibleTestimonios = testimonios.slice(
+    startIndex,
+    startIndex + PAGE_SIZE,
   );
-  const next = useCallback(() => setCurrent((c) => (c + 1) % total), [total]);
 
-  const t = testimonios[current];
+  const prev = () => {
+    setCurrentPage((page) => (page === 0 ? totalPages - 1 : page - 1));
+  };
+
+  const next = () => {
+    setCurrentPage((page) => (page === totalPages - 1 ? 0 : page + 1));
+  };
 
   return (
-    <section
-      className="relative py-20 overflow-hidden"
-      aria-label="Testimonios de pacientes"
-    >
-      {/* Fondo sutil */}
+    <section className=" relative overflow-hidden py-20 sm:py-24 container-guarida mx-auto grid grid-cols-1 gap-10 sm:grid-cols-5">
+      {/* Encabezado */}
+
+      <h2 className="col-span-1 sm:col-span-2 text-4xl md:text-5xl leading-tight text-white font-spiritual content-center">
+        Lo que dicen quienes me{" "}
+        <span className="text-guarida-sky italic">eligieron</span>
+      </h2>
+
+      {/* Tarjetas */}
       <div
-        className="absolute inset-0 opacity-14 pointer-events-none"
-        aria-hidden="true"
-      />
+        key={currentPage}
+        className="col-span-1 grid grid-cols-1 gap-6 sm:col-span-3 sm:grid-cols-2"
+        aria-live="polite"
+      >
+        {/* Controles */}
+        {totalPages > 1 && (
+          <div className="col-span-1 mt-2 flex items-center justify-center gap-6 sm:col-span-2">
+            {/* Anterior */}
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Página anterior"
+              className="
+              flex h-11 w-11 items-center justify-center rounded-full
+              border border-white/30 text-2xl text-white
+              transition-all duration-300
+              hover:border-sky-300 hover:bg-sky-300/10 hover:text-sky-200
+            "
+            >
+              ←
+            </button>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 container-guarida relative z-10">
-        <div className="col-span-1 text-center md:text-start">
-          <p className="text-guarida-sky text-sm tracking-[0.3em] uppercase mb-8">
-            Experiencias reales
-          </p>
-          <h2 className="text-2xl sm:text-5xl font-spiritual text-white uppercase">
-            Lo que dicen quienes me eligieron
-          </h2>
-        </div>
-
-        {/* Carrusel */}
-        <div className="col-span-2 max-w-3xl mx-auto">
-          <div
-            className="relative space-y-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4 sm:p-8 transition-all duration-500"
-            role="region"
-            aria-live="polite"
-            aria-label={`Testimonio ${current + 1} de ${total}`}
-          >
-            {/* Comilla decorativa */}
-
-            <p className="text-white/90 text-lg leading-relaxed italic relative z-10">
-              " {t.testimonio} "
-            </p>
-
-            <div className="flex items-center gap-4 border-t border-white/20 pt-4">
-              <img
-                src="/1.png"
-                alt={`Foto de ${t.nombre}`}
-                className="w-14 h-14 rounded-full object-cover border-2 border-guarida-sky/50"
-                width={56}
-                height={56}
-              />
-              <div>
-                <p className="text-white font-semibold text-lg font-spiritual">
-                  {t.nombre}
-                </p>
-                {t.edad && (
-                  <p className="text-guarida-sky/80 text-sm">{t.edad}</p>
-                )}
-              </div>
+            {/* Indicadores */}
+            <div
+              className="flex items-center gap-2"
+              role="group"
+              aria-label="Páginas de testimonios"
+            >
+              {Array.from({ length: totalPages }).map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setCurrentPage(index)}
+                  aria-label={`Ir a la página ${index + 1}`}
+                  aria-current={currentPage === index ? "page" : undefined}
+                  className={`
+                  h-2 rounded-full transition-all duration-300
+                  ${
+                    currentPage === index
+                      ? "w-8 bg-sky-300"
+                      : "w-2 bg-white/40 hover:bg-white/70"
+                  }
+                `}
+                />
+              ))}
             </div>
+
+            {/* Siguiente */}
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Página siguiente"
+              className="
+              flex h-11 w-11 items-center justify-center rounded-full
+              border border-white/30 text-2xl text-white
+              transition-all duration-300
+              hover:border-sky-300 hover:bg-sky-300/10 hover:text-sky-200
+            "
+            >
+              →
+            </button>
           </div>
-
-          {/* Controles */}
-
-          <CarouselControls
-            current={current}
-            total={testimonios.length}
-            onPrev={prev}
-            onNext={next}
-            onSelect={setCurrent}
-            color="sky"
+        )}
+        {visibleTestimonios.map((testimonio, index) => (
+          <TestimonyCard
+            key={`${testimonio.nombre}-${startIndex + index}`}
+            nombre={testimonio.nombre}
+            foto={testimonio.foto}
+            texto={testimonio.texto}
+            featured={index === 0}
           />
-        </div>
+        ))}
       </div>
     </section>
   );

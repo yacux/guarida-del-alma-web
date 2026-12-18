@@ -1,11 +1,12 @@
-//Solo maneja la lógica de las flechas y los puntos de un carrusel.
+// Solo maneja la lógica de las flechas y los puntos de un carrusel.
+
 interface CarouselControlsProps {
   current: number;
   total: number;
   onPrev: () => void;
   onNext: () => void;
   onSelect: (index: number) => void;
-  color?: "fuchsia" | "sky"; // Para manejar tus dos estilos
+  color?: "fuchsia" | "sky";
 }
 
 export const CarouselControls = ({
@@ -16,7 +17,6 @@ export const CarouselControls = ({
   onSelect,
   color = "fuchsia",
 }: CarouselControlsProps) => {
-  // Mapeo de colores para no repetir condicionales largos
   const colorStyles = {
     fuchsia: {
       active: "bg-guarida-fuchsia",
@@ -35,37 +35,65 @@ export const CarouselControls = ({
   const style = colorStyles[color];
 
   return (
-    <div className="flex items-center justify-center gap-6 mt-10">
-      {/* Flecha Izquierda */}
-      <button
-        onClick={onPrev}
-        className={`w-11 h-11 rounded-full border transition-all duration-200 flex items-center justify-center text-lg cursor-pointer ${style.arrow}`}
-      >
-        ←
-      </button>
+    <>
+      {/* Flechas laterales, centradas verticalmente */}
+      <div className="pointer-events-none absolute inset-0 z-20">
+        <button
+          type="button"
+          onClick={onPrev}
+          aria-label="Elemento anterior"
+          className={`
+            pointer-events-auto
+            absolute left-3 top-1/2 -translate-y-1/2
+            flex h-11 w-11 items-center justify-center
+            rounded-full border
+            bg-white/80 shadow-md backdrop-blur-sm
+            text-lg transition-all duration-200
+            hover:scale-110
+            cursor-pointer
+            ${style.arrow}
+          `}
+        >
+          ←
+        </button>
 
-      {/* Puntitos (Dots) */}
-      <div className="flex gap-2" role="tablist">
+        <button
+          type="button"
+          onClick={onNext}
+          aria-label="Elemento siguiente"
+          className={`
+            pointer-events-auto
+            absolute right-3 top-1/2 -translate-y-1/2
+            flex h-11 w-11 items-center justify-center
+            rounded-full border
+            bg-white/80 shadow-md backdrop-blur-sm
+            text-lg transition-all duration-200
+            hover:scale-110
+            cursor-pointer
+            ${style.arrow}
+          `}
+        >
+          →
+        </button>
+      </div>
+
+      {/* Puntitos debajo del carrusel */}
+      <div className="absolute left-1/2 top-full z-20 mt-6 flex -translate-x-1/2 items-center justify-center gap-2">
         {Array.from({ length: total }).map((_, i) => (
           <button
             key={i}
+            type="button"
             role="tab"
+            aria-label={`Ir al elemento ${i + 1}`}
             aria-selected={i === current}
             onClick={() => onSelect(i)}
-            className={`h-2 rounded-full transition-all duration-300 ${
-              i === current ? `w-8 ${style.active}` : `w-2 ${style.inactive}`
-            }`}
+            className={`
+              h-2 rounded-full transition-all duration-300
+              ${i === current ? `w-8 ${style.active}` : `w-2 ${style.inactive}`}
+            `}
           />
         ))}
       </div>
-
-      {/* Flecha Derecha */}
-      <button
-        onClick={onNext}
-        className={`w-11 h-11 rounded-full border transition-all duration-200 flex items-center justify-center text-lg cursor-pointer ${style.arrow}`}
-      >
-        →
-      </button>
-    </div>
+    </>
   );
 };
