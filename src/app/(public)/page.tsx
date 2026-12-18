@@ -4,10 +4,9 @@ import Image from "next/image";
 import Hero from "./components/Hero";
 import MyCoursesAndWorkshops from "./components/MyCoursesAndWorkshops";
 import Testimonies from "./components/Testimonies";
-import FeaturedProducts from "./components/FeaturedProducts";
+// import FeaturedProducts from "./components/FeaturedProducts";
 import SpaceForYou from "./components/SpaceForYou";
 import TransformationPrograms from "./components/TransformationPrograms";
-import Programs from "./components/Programs";
 
 export const metadata: Metadata = {
   title: "La Guarida del Alma | Bienestar, Coaching y Sanación Integral",

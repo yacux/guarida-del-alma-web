@@ -3,6 +3,8 @@
 // ============================================================
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
+import { can } from "@/core/auth/can";
+import { Permission } from "@/core/auth/permission";
 import { createSupabaseServerClient } from "@/infrastructure/config/supabaseServerClient";
 import { SupabaseProfileRepository } from "@/infrastructure/repositories/supabase-profile.repository";
 import { SupabaseEnrollmentRepository } from "@/infrastructure/repositories/supabase-enrollment.repository";
@@ -11,6 +13,7 @@ import { GetStudentDetailUseCase } from "@/application/use-cases/get-student-det
 import type { EnrollmentDisplayState } from "@/core/entities/Enrollment";
 import type { ProductType } from "@/core/entities/shared";
 import { AssignProductForm } from "./_components/AssignProductForm";
+import { RevokeAccessButton } from "./_components/RevokeAccessButton";
 
 interface Props {
   params: Promise<{ studentId: string }>;
@@ -45,8 +48,14 @@ const formatDate = (iso: string) =>
 
 export default async function StudentDetailPage({ params }: Props) {
   const { studentId } = await params;
-  const { userId } = await auth();
+  const { userId, sessionClaims } = await auth();
   if (!userId) redirect("/sign-in");
+
+  // Asignar y cancelar accesos es solo de administración (un profesor no puede).
+  const canManageEnrollments = can(
+    sessionClaims?.metadata?.role,
+    Permission.ManageEnrollments,
+  );
 
   const client = await createSupabaseServerClient();
   const result = await new GetStudentDetailUseCase(
@@ -65,7 +74,12 @@ export default async function StudentDetailPage({ params }: Props) {
         <p className="text-sm text-white/50">{profile.email}</p>
       </div>
 
-      <AssignProductForm studentId={studentId} products={assignableProducts} />
+      {canManageEnrollments && (
+        <AssignProductForm
+          studentId={studentId}
+          products={assignableProducts}
+        />
+      )}
 
       <div className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-white/50">Matrículas</h2>
@@ -101,14 +115,27 @@ export default async function StudentDetailPage({ params }: Props) {
                     ` · Sesiones: ${e.sessionsUsed}/${e.sessionsTotal}`}
                 </p>
                 {e.notes && (
-                  <p className="mt-1 text-xs text-white/50">“{e.notes}”</p>
+                  <p className="mt-1 whitespace-pre-line text-xs text-white/50">
+                    “{e.notes}”
+                  </p>
                 )}
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATE_STYLE[displayState]}`}
-              >
-                {STATE_LABEL[displayState]}
-              </span>
+
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs ${STATE_STYLE[displayState]}`}
+                >
+                  {STATE_LABEL[displayState]}
+                </span>
+
+                {canManageEnrollments && displayState !== "cancelled" && (
+                  <RevokeAccessButton
+                    studentId={studentId}
+                    enrollmentId={e.id}
+                    productName={productName}
+                  />
+                )}
+              </div>
             </div>
           ),
         )}

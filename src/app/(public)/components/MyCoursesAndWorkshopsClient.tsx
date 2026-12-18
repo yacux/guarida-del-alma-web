@@ -1,3 +1,4 @@
+// app/src/app/(public)/components/MyCoursesAndWorkshopsClient.tsx
 "use client";
 
 import { useState } from "react";

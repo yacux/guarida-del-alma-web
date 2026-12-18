@@ -11,6 +11,8 @@ import type {
   Enrollment,
   GrantProductAccessInput,
   GrantProductAccessResult,
+  RevokeProductAccessInput,
+  RevokeProductAccessResult,
 } from "../entities/Enrollment";
 import type { ClerkUserId, UUID } from "../entities/shared";
 
@@ -106,4 +108,21 @@ export interface IEnrollmentRepository {
   grantProductAccess(
     input: GrantProductAccessInput,
   ): Promise<GrantProductAccessResult>;
+
+  /**
+   * Cancela el acceso de una alumna a un producto.
+   *
+   * Delega en la RPC fn_revoke_product_access: la matrícula pasa a 'cancelled'
+   * y se desactivan sus accesos (para un programa, los de todos los productos
+   * incluidos). NO borra nada: el progreso, las entregas y el historial se
+   * conservan, y se puede volver a asignar con grantProductAccess.
+   *
+   * Devuelve el resultado de negocio; lanza un Error solo ante fallas técnicas
+   * (red, permisos).
+   *
+   * Usado por: RevokeProductAccessUseCase.
+   */
+  revokeProductAccess(
+    input: RevokeProductAccessInput,
+  ): Promise<RevokeProductAccessResult>;
 }

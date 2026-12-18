@@ -1,5 +1,6 @@
 // ============================================================
 // src/core/entities/Enrollment.ts
+// v5: + RevokeProductAccess (cancelar acceso)
 // v4: + GrantProductAccess (otorgar/renovar acceso), estado de visualización
 //     calculado por fecha. AdminDirectEnrollmentInput ya no recibe fechas
 //     ni sesiones: las calcula la base (Hebe no calcula fechas).
@@ -152,3 +153,22 @@ export type GrantProductAccessResult =
       success: false;
       reason: Exclude<GrantProductAccessFailureReason, "already_active">;
     };
+
+// ——————————————————————————————————————————————
+// CANCELAR ACCESO (RPC fn_revoke_product_access)
+// ——————————————————————————————————————————————
+
+export type RevokeProductAccessInput = {
+  enrollmentId: UUID;
+  /** Motivo opcional: se agrega a las notas de la matrícula (no las reemplaza). */
+  notes?: string | null;
+};
+
+/**
+ * Cancela la matrícula y desactiva los accesos que generó (para un programa,
+ * también los de los cursos y talleres incluidos). Se conservan el progreso,
+ * las entregas y el historial: se puede volver a asignar.
+ */
+export type RevokeProductAccessResult =
+  | { success: true; enrollmentId: UUID }
+  | { success: false; reason: "enrollment_not_found" };

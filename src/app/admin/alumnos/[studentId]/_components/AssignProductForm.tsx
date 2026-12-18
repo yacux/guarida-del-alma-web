@@ -101,7 +101,7 @@ export function AssignProductForm({
       <select
         value={productId}
         onChange={(e) => setProductId(e.target.value)}
-        className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm text-white focus:border-guarida-violet/50 focus:outline-none"
+        className="rounded-lg border border-white/10 bg-black/50 p-3 text-sm text-white focus:border-guarida-violet/50 focus:outline-none"
       >
         <option value="">Elegí un producto…</option>
         {products.map((p) => (

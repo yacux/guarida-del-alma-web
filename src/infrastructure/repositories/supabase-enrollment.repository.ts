@@ -8,6 +8,8 @@ import type {
   GrantProductAccessFailureReason,
   GrantProductAccessInput,
   GrantProductAccessResult,
+  RevokeProductAccessInput,
+  RevokeProductAccessResult,
 } from "@/core/entities/Enrollment";
 import type { ClerkUserId, UUID } from "@/core/entities/shared";
 import { IEnrollmentRepository } from "@/core/repositories/IEnrollmentRepository";
@@ -247,6 +249,45 @@ export class SupabaseEnrollmentRepository implements IEnrollmentRepository {
     }
 
     return { success: false, reason };
+  }
+
+  // 6. CANCELAR ACCESO (RPC)
+  // La regla vive en SQL (fn_revoke_product_access): acá solo se invoca y se
+  // traduce su JSONB. No borra nada: solo cancela y desactiva accesos.
+  async revokeProductAccess(
+    input: RevokeProductAccessInput,
+  ): Promise<RevokeProductAccessResult> {
+    const { data, error } = await this.supabase.rpc(
+      "fn_revoke_product_access",
+      {
+        p_enrollment_id: input.enrollmentId,
+        p_notes: input.notes ?? null,
+      },
+    );
+
+    // Falla técnica: red, permisos (guard 42501), etc.
+    if (error) {
+      throw new Error(
+        `Error en RPC fn_revoke_product_access: ${error.message}`,
+      );
+    }
+
+    const result = data as {
+      success: boolean;
+      enrollment_id?: string;
+      reason?: string;
+    } | null;
+
+    if (result?.success && result.enrollment_id) {
+      return { success: true, enrollmentId: result.enrollment_id };
+    }
+    if (result && !result.success && result.reason === "enrollment_not_found") {
+      return { success: false, reason: "enrollment_not_found" };
+    }
+
+    throw new Error(
+      `Respuesta inesperada de fn_revoke_product_access: ${JSON.stringify(data)}`,
+    );
   }
 
   // TRADUCTOR (Mapper) para los métodos nuevos
