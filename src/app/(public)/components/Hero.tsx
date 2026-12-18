@@ -35,18 +35,21 @@ export default function Hero() {
           La Guarida del Alma
         </h1>
         {/* Bajada */}
-        <p className="hidden sm:block text-lg font-medium  uppercase text-white tracking-wide mx-auto leading-relaxed">
-          Un espacio para{" "}
-          <span className="italic bg-guarida-fuchsia/20 px-2 rounded-lg">
-            encontrarte
-          </span>{" "}
-          con vos mismo,
-          <br />{" "}
-          <span className=" bg-guarida-fuchsia/20 px-2 rounded-lg italic">
-            sanar
-          </span>{" "}
-          desde la raíz y vivir con plenitud.
-        </p>
+        <div className="hidden italic sm:block text-xl font-normal  uppercase text-white tracking-wide mx-auto leading-relaxed">
+          <p>
+            Un espacio para{" "}
+            <span className="italic bg-guarida-fuchsia/32 px-2 font-medium rounded-lg">
+              encontrarte
+            </span>{" "}
+            con vos mismo,
+          </p>
+          <p>
+            <span className="text-lg bg-guarida-fuchsia/32 px-2 font-medium rounded-lg italic">
+              sanar
+            </span>{" "}
+            desde la raíz y vivir con plenitud.
+          </p>
+        </div>
         <br />
         <br />
         {/* CTAs */}
